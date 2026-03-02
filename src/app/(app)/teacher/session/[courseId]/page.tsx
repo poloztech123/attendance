@@ -5,10 +5,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useToast } from '@/hooks/use-toast';
 import { getCourseById, getStudentByRegNumber, addSingleAttendanceRecord, getDepartmentById } from '@/lib/helpers';
-import type { Student, AttendanceStatus } from '@/lib/types';
+import type { Student } from '@/lib/types';
 import { ArrowLeft } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -22,7 +21,6 @@ export default function AttendanceSessionPage() {
 
   const [regNumber, setRegNumber] = useState('');
   const [foundStudent, setFoundStudent] = useState<Student | null>(null);
-  const [status, setStatus] = useState<AttendanceStatus>('present');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -52,18 +50,17 @@ export default function AttendanceSessionPage() {
     addSingleAttendanceRecord({
         courseId,
         studentId: foundStudent.id,
-        status
+        status: 'present'
     });
 
     toast({
       title: 'Attendance Submitted',
-      description: `${foundStudent.name} marked as ${status}.`,
+      description: `${foundStudent.name} marked as present.`,
     });
 
     // Reset for next entry
     setRegNumber('');
     setFoundStudent(null);
-    setStatus('present');
     setError('');
   };
 
@@ -103,26 +100,14 @@ export default function AttendanceSessionPage() {
               </div>
 
               {foundStudent && (
-                <Card className="bg-muted p-4">
-                  <p className="font-semibold">{foundStudent.name}</p>
+                <Card className="bg-muted p-4 space-y-1">
+                  <p className="font-semibold text-base">{foundStudent.name}</p>
+                  <p className="text-sm text-muted-foreground">Reg. Number: {foundStudent.regNumber}</p>
                   <p className="text-sm text-muted-foreground">Semester: {foundStudent.semester}</p>
+                  <p className="text-sm text-muted-foreground">Year: {Math.ceil(foundStudent.semester / 2)}</p>
                   <p className="text-sm text-muted-foreground">Department: {getDepartmentById(foundStudent.departmentId)?.name || 'N/A'}</p>
                 </Card>
               )}
-
-              <div className="space-y-2">
-                <Label>Status</Label>
-                <RadioGroup value={status} onValueChange={(value) => setStatus(value as AttendanceStatus)} className="flex gap-4">
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="present" id="present" />
-                    <Label htmlFor="present">Present</Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="absent" id="absent" />
-                    <Label htmlFor="absent">Absent</Label>
-                  </div>
-                </RadioGroup>
-              </div>
               
               {error && <p className="text-sm text-destructive">{error}</p>}
 

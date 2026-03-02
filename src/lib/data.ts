@@ -28,7 +28,7 @@ export const students: Student[] = [
 
 export const allUsers: UserProfile[] = [...admins, ...teachers, ...students];
 
-export const courses: Course[] = [
+export let courses: Course[] = [
   { id: 'course-1', name: 'Data Structures', departmentId: 'dep-1', teacherId: 'teacher-1' },
   { id: 'course-2', name: 'Algorithms', departmentId: 'dep-1', teacherId: 'teacher-2' },
   { id: 'course-3', name: 'Computational Theory', departmentId: 'dep-1', teacherId: 'teacher-1' },

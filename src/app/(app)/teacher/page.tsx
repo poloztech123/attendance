@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { getCoursesForTeacher, getStudentsForCourse, getAttendanceForStudentInCourse, AT_RISK_THRESHOLD, getTeacherById, getCourseUnitsForCourse, addCourseUnit, deleteCourseUnit } from '@/lib/helpers';
+import { getCoursesForTeacher, getStudentsForCourse, getAttendanceForStudentInCourse, AT_RISK_THRESHOLD, getTeacherById, getCourseUnitsForCourse, addCourseUnit, deleteCourseUnit, getAllDepartments, addCourse } from '@/lib/helpers';
 import type { Course, CourseUnit } from '@/lib/types';
 import Link from 'next/link';
 import React, { useState, useEffect } from 'react';
@@ -241,10 +241,68 @@ const CourseUnitsManager = ({ course }: { course: Course }) => {
     );
 };
 
+const AddCourseDialog = ({ teacherId, onCourseAdded }: { teacherId: string, onCourseAdded: () => void }) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const [courseName, setCourseName] = useState('');
+    const [departmentId, setDepartmentId] = useState('');
+    const { toast } = useToast();
+    const allDepartments = getAllDepartments();
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!courseName || !departmentId) {
+            toast({ title: "Please fill all fields", variant: "destructive" });
+            return;
+        }
+        addCourse({ name: courseName, departmentId, teacherId });
+        toast({ title: "Course added successfully!" });
+        onCourseAdded();
+        setIsOpen(false);
+        setCourseName('');
+        setDepartmentId('');
+    };
+
+    return (
+        <Dialog open={isOpen} onOpenChange={setIsOpen}>
+            <DialogTrigger asChild>
+                <Button><PlusCircle className="mr-2 h-4 w-4" /> Add Course</Button>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Add a New Course</DialogTitle>
+                </DialogHeader>
+                <form onSubmit={handleSubmit} className="space-y-4 pt-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="courseName">Course Name</Label>
+                        <Input id="courseName" value={courseName} onChange={e => setCourseName(e.target.value)} placeholder="e.g., Introduction to AI" />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="department">Department</Label>
+                        <select
+                            id="department"
+                            value={departmentId}
+                            onChange={e => setDepartmentId(e.target.value)}
+                            className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            <option value="" disabled>Select a department</option>
+                            {allDepartments.map(dep => (
+                                <option key={dep.id} value={dep.id}>{dep.name}</option>
+                            ))}
+                        </select>
+                    </div>
+                    <DialogFooter>
+                        <Button type="submit">Add Course</Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+    );
+};
 
 export default function TeacherDashboard() {
   const { user } = useAuth();
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
+  const [courses, setCourses] = useState(() => getCoursesForTeacher(user?.id || ''));
 
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -259,6 +317,12 @@ export default function TeacherDashboard() {
       setActiveTab(tab);
     }
   }, [searchParams]);
+
+  const refreshCourses = () => {
+    if (user) {
+      setCourses(getCoursesForTeacher(user.id));
+    }
+  };
   
   const handleTabChange = (value: string) => {
     setActiveTab(value);
@@ -271,7 +335,6 @@ export default function TeacherDashboard() {
     return <p>You are not authorized to view this page.</p>;
   }
 
-  const courses = getCoursesForTeacher(user.id);
   const studentsInCourse = selectedCourse ? getStudentsForCourse(selectedCourse.id) : [];
 
   return (
@@ -287,6 +350,10 @@ export default function TeacherDashboard() {
                 <TabsTrigger value="insights">AI Insights</TabsTrigger>
             </TabsList>
             <TabsContent value="dashboard">
+                <div className="flex items-center justify-between mb-4">
+                    <h2 className="font-headline text-2xl font-semibold">My Courses</h2>
+                    <AddCourseDialog teacherId={user.id} onCourseAdded={refreshCourses} />
+                </div>
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {courses.map((course) => (
                     <Card key={course.id} className="cursor-pointer hover:border-primary flex flex-col">

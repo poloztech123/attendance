@@ -7,6 +7,10 @@ export const getDepartmentById = (id: string): Department | undefined => {
   return departments.find(d => d.id === id);
 };
 
+export const getAllDepartments = (): Department[] => {
+    return departments;
+};
+
 export const getTeacherById = (id: string): Teacher | undefined => {
   return teachers.find(t => t.id === id);
 };
@@ -101,4 +105,13 @@ export const addAttendanceRecords = (
 
 export const addSingleAttendanceRecord = (record: { courseId: string; studentId: string; status: AttendanceStatus; }) => {
     saveRecords([record]);
+};
+
+export const addCourse = (courseData: { name: string, departmentId: string, teacherId: string }) => {
+    const newCourse: Course = {
+        id: `course-${courses.length + 1}-${Math.random().toString(36).substring(7)}`,
+        ...courseData
+    };
+    courses.push(newCourse);
+    return newCourse;
 };
