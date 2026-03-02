@@ -32,7 +32,7 @@ const InsightsTab = ({ teacherId }: { teacherId: string }) => {
 
     const generateInsights = async () => {
         if (!selectedCourseId) {
-            toast({ title: 'Please select a course.', variant: 'destructive' });
+            toast({ title: 'Please select a course unit.', variant: 'destructive' });
             return;
         }
         setLoading(true);
@@ -72,7 +72,7 @@ const InsightsTab = ({ teacherId }: { teacherId: string }) => {
          <Card>
             <CardHeader>
                 <CardTitle>AI-Powered Student Insights</CardTitle>
-                <CardDescription>Get AI-generated insights about student attendance for a selected course.</CardDescription>
+                <CardDescription>Get AI-generated insights about student attendance for a selected course unit.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
                 <div className="flex gap-4 items-center">
@@ -81,7 +81,7 @@ const InsightsTab = ({ teacherId }: { teacherId: string }) => {
                         onChange={(e) => setSelectedCourseId(e.target.value)}
                         className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                        <option value="" disabled>Select a course</option>
+                        <option value="" disabled>Select a course unit</option>
                         {courses.map(course => (
                             <option key={course.id} value={course.id}>{course.name}</option>
                         ))}
@@ -193,7 +193,7 @@ const CourseUnitsManager = ({ course }: { course: Course }) => {
             <CardHeader className="flex flex-row items-center justify-between">
                 <div>
                     <CardTitle>Course Units for {course.name}</CardTitle>
-                    <CardDescription>Manage lectures and topics for this course.</CardDescription>
+                    <CardDescription>Manage lectures and topics for this course unit.</CardDescription>
                 </div>
                  <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
                     <DialogTrigger asChild>
@@ -255,7 +255,7 @@ const AddCourseDialog = ({ teacherId, onCourseAdded }: { teacherId: string, onCo
             return;
         }
         addCourse({ name: courseName, departmentId, teacherId });
-        toast({ title: "Course added successfully!" });
+        toast({ title: "Course Unit added successfully!" });
         onCourseAdded();
         setIsOpen(false);
         setCourseName('');
@@ -265,15 +265,15 @@ const AddCourseDialog = ({ teacherId, onCourseAdded }: { teacherId: string, onCo
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>
-                <Button><PlusCircle className="mr-2 h-4 w-4" /> Add Course</Button>
+                <Button><PlusCircle className="mr-2 h-4 w-4" /> Add Course Unit</Button>
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Add a New Course</DialogTitle>
+                    <DialogTitle>Add a New Course Unit</DialogTitle>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4 pt-4">
                     <div className="space-y-2">
-                        <Label htmlFor="courseName">Course Name</Label>
+                        <Label htmlFor="courseName">Course Unit Name</Label>
                         <Input id="courseName" value={courseName} onChange={e => setCourseName(e.target.value)} placeholder="e.g., Introduction to AI" />
                     </div>
                     <div className="space-y-2">
@@ -291,7 +291,7 @@ const AddCourseDialog = ({ teacherId, onCourseAdded }: { teacherId: string, onCo
                         </select>
                     </div>
                     <DialogFooter>
-                        <Button type="submit">Add Course</Button>
+                        <Button type="submit">Add Course Unit</Button>
                     </DialogFooter>
                 </form>
             </DialogContent>
@@ -346,12 +346,12 @@ export default function TeacherDashboard() {
       <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-10">
         <Tabs value={activeTab} onValueChange={handleTabChange}>
             <TabsList>
-                <TabsTrigger value="dashboard">My Courses</TabsTrigger>
+                <TabsTrigger value="dashboard">My Course Units</TabsTrigger>
                 <TabsTrigger value="insights">AI Insights</TabsTrigger>
             </TabsList>
             <TabsContent value="dashboard">
                 <div className="flex items-center justify-between mb-4">
-                    <h2 className="font-headline text-2xl font-semibold">My Courses</h2>
+                    <h2 className="font-headline text-2xl font-semibold">My Course Units</h2>
                     <AddCourseDialog teacherId={user.id} onCourseAdded={refreshCourses} />
                 </div>
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -377,7 +377,7 @@ export default function TeacherDashboard() {
                         <Card className="mt-8">
                             <CardHeader>
                             <CardTitle>Attendance for {selectedCourse.name}</CardTitle>
-                            <CardDescription>Overview of student attendance in this course.</CardDescription>
+                            <CardDescription>Overview of student attendance in this course unit.</CardDescription>
                             </CardHeader>
                             <CardContent>
                             <Table>
