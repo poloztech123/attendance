@@ -168,6 +168,7 @@ const AttendanceLogTab = () => {
                             <TableHead>Student Name</TableHead>
                             <TableHead>Reg. Number</TableHead>
                             <TableHead>Department</TableHead>
+                            <TableHead>Year</TableHead>
                             <TableHead>Semester</TableHead>
                             <TableHead>Course</TableHead>
                             <TableHead>Status</TableHead>
@@ -187,6 +188,7 @@ const AttendanceLogTab = () => {
                                     <TableCell>{student.name}</TableCell>
                                     <TableCell>{student.regNumber}</TableCell>
                                     <TableCell>{department?.name || 'N/A'}</TableCell>
+                                    <TableCell>{Math.ceil(student.semester / 2)}</TableCell>
                                     <TableCell>{student.semester}</TableCell>
                                     <TableCell>{course.name}</TableCell>
                                     <TableCell>
