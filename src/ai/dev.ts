@@ -1,1 +1,5 @@
-// Flows will be imported for their side effects in this file.
+import { config } from 'dotenv';
+config();
+
+import '@/ai/flows/teacher-attendance-insights-flow.ts';
+import '@/ai/flows/admin-department-attendance-summary-flow.ts';
