@@ -1,15 +1,15 @@
 'use client';
 
 import { DashboardHeader } from '@/components/dashboard-header';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { departments, students, teachers, courses } from '@/lib/data';
-import { getDepartmentById, getTeacherById } from '@/lib/helpers';
+import { departments, students, teachers, courses, attendanceRecords } from '@/lib/data';
+import { getDepartmentById, getTeacherById, getStudentById, getCourseById } from '@/lib/helpers';
 import { GraduationCap, Users, Book, Building } from 'lucide-react';
 import { adminDepartmentAttendanceSummary } from '@/ai/flows/admin-department-attendance-summary-flow';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import type { AdminDepartmentAttendanceSummaryOutput } from '@/ai/flows/admin-department-attendance-summary-flow';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -150,6 +150,59 @@ const InsightsTab = () => {
     )
 }
 
+const AttendanceLogTab = () => {
+    const sortedRecords = useMemo(() => [...attendanceRecords].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()), []);
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>Attendance Log</CardTitle>
+                <CardDescription>A complete log of all submitted attendance records.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Date</TableHead>
+                            <TableHead>Student Name</TableHead>
+                            <TableHead>Reg. Number</TableHead>
+                            <TableHead>Department</TableHead>
+                            <TableHead>Semester</TableHead>
+                            <TableHead>Course</TableHead>
+                            <TableHead>Status</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {sortedRecords.map((record) => {
+                            const student = getStudentById(record.studentId);
+                            const course = getCourseById(record.courseId);
+                            const department = student ? getDepartmentById(student.departmentId) : null;
+
+                            if (!student || !course) return null;
+
+                            return (
+                                <TableRow key={record.id}>
+                                    <TableCell>{new Date(record.date).toLocaleDateString()}</TableCell>
+                                    <TableCell>{student.name}</TableCell>
+                                    <TableCell>{student.regNumber}</TableCell>
+                                    <TableCell>{department?.name || 'N/A'}</TableCell>
+                                    <TableCell>{student.semester}</TableCell>
+                                    <TableCell>{course.name}</TableCell>
+                                    <TableCell>
+                                        <Badge variant={record.status === 'present' ? 'secondary' : 'destructive'}>
+                                            {record.status}
+                                        </Badge>
+                                    </TableCell>
+                                </TableRow>
+                            );
+                        })}
+                    </TableBody>
+                </Table>
+            </CardContent>
+        </Card>
+    )
+}
+
 export default function AdminDashboard() {
   return (
     <>
@@ -170,6 +223,7 @@ export default function AdminDashboard() {
             <TabsTrigger value="teachers">Teachers</TabsTrigger>
             <TabsTrigger value="departments">Departments</TabsTrigger>
             <TabsTrigger value="courses">Courses</TabsTrigger>
+            <TabsTrigger value="attendance">Attendance</TabsTrigger>
             <TabsTrigger value="insights">AI Insights</TabsTrigger>
           </TabsList>
           <TabsContent value="students">
@@ -182,6 +236,7 @@ export default function AdminDashboard() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Name</TableHead>
+                      <TableHead>Reg. Number</TableHead>
                       <TableHead>Email</TableHead>
                       <TableHead>Department</TableHead>
                       <TableHead>Semester</TableHead>
@@ -191,6 +246,7 @@ export default function AdminDashboard() {
                     {students.map((student) => (
                       <TableRow key={student.id}>
                         <TableCell>{student.name}</TableCell>
+                        <TableCell>{student.regNumber}</TableCell>
                         <TableCell>{student.email}</TableCell>
                         <TableCell>{getDepartmentById(student.departmentId)?.name || 'N/A'}</TableCell>
                         <TableCell>{student.semester}</TableCell>
@@ -277,6 +333,9 @@ export default function AdminDashboard() {
                 </Table>
               </CardContent>
             </Card>
+          </TabsContent>
+          <TabsContent value="attendance">
+            <AttendanceLogTab />
           </TabsContent>
           <TabsContent value="insights">
             <InsightsTab />

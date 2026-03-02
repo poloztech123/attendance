@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Checkbox } from '@/components/ui/checkbox';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
-import { getCourseById, getStudentsForCourse } from '@/lib/helpers';
+import { getCourseById, getStudentsForCourse, addAttendanceRecords } from '@/lib/helpers';
 import { ArrowLeft } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -33,6 +33,7 @@ export default function AttendanceSessionPage() {
   };
 
   const handleSubmit = () => {
+    addAttendanceRecords(courseId, attendance);
     const presentCount = Object.values(attendance).filter(Boolean).length;
     const absentCount = students.length - presentCount;
     toast({

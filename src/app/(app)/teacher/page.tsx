@@ -7,15 +7,19 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { getCoursesForTeacher, getStudentsForCourse, getAttendanceForStudentInCourse, AT_RISK_THRESHOLD, getTeacherById } from '@/lib/helpers';
-import type { Course } from '@/lib/types';
+import { getCoursesForTeacher, getStudentsForCourse, getAttendanceForStudentInCourse, AT_RISK_THRESHOLD, getTeacherById, getCourseUnitsForCourse, addCourseUnit, deleteCourseUnit } from '@/lib/helpers';
+import type { Course, CourseUnit } from '@/lib/types';
 import Link from 'next/link';
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { getTeacherAttendanceInsights } from '@/ai/flows/teacher-attendance-insights-flow';
 import type { TeacherAttendanceInsightsOutput } from '@/ai/flows/teacher-attendance-insights-flow';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { PlusCircle, Trash2 } from 'lucide-react';
 
 
 const InsightsTab = ({ teacherId }: { teacherId: string }) => {
@@ -121,6 +125,121 @@ const InsightsTab = ({ teacherId }: { teacherId: string }) => {
     );
 };
 
+const AddCourseUnitForm = ({ courseId, onUnitAdded }: { courseId: string, onUnitAdded: () => void }) => {
+    const [title, setTitle] = useState('');
+    const [classLocation, setClassLocation] = useState('');
+    const [time, setTime] = useState('');
+    const { toast } = useToast();
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!title || !classLocation || !time) {
+            toast({ title: "Please fill all fields.", variant: "destructive" });
+            return;
+        }
+        addCourseUnit({ courseId, title, classLocation, time });
+        toast({ title: "Course unit added successfully." });
+        onUnitAdded();
+    };
+
+    return (
+        <form onSubmit={handleSubmit} className="space-y-4 pt-4">
+            <div className="space-y-2">
+                <Label htmlFor="title">Unit Title</Label>
+                <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g., Introduction to Algorithms" />
+            </div>
+            <div className="space-y-2">
+                <Label htmlFor="classLocation">Class/Location</Label>
+                <Input id="classLocation" value={classLocation} onChange={(e) => setClassLocation(e.target.value)} placeholder="e.g., Room 101" />
+            </div>
+            <div className="space-y-2">
+                <Label htmlFor="time">Time</Label>
+                <Input id="time" value={time} onChange={(e) => setTime(e.target.value)} placeholder="e.g., Mon 10:00 AM" />
+            </div>
+            <DialogFooter>
+                 <Button type="submit">Add Unit</Button>
+            </DialogFooter>
+        </form>
+    )
+}
+
+const CourseUnitsManager = ({ course }: { course: Course }) => {
+    const [units, setUnits] = useState<CourseUnit[]>(() => getCourseUnitsForCourse(course.id));
+    const [isFormOpen, setIsFormOpen] = useState(false);
+    const { toast } = useToast();
+
+    const refreshUnits = () => {
+        setUnits(getCourseUnitsForCourse(course.id));
+    }
+
+    const handleUnitAdded = () => {
+        refreshUnits();
+        setIsFormOpen(false);
+    }
+    
+    const handleDelete = (unitId: string) => {
+        deleteCourseUnit(unitId);
+        toast({ title: "Course unit deleted." });
+        refreshUnits();
+    }
+    
+    React.useEffect(() => {
+        refreshUnits();
+    }, [course.id]);
+
+    return (
+        <Card className="mt-8">
+            <CardHeader className="flex flex-row items-center justify-between">
+                <div>
+                    <CardTitle>Course Units for {course.name}</CardTitle>
+                    <CardDescription>Manage lectures and topics for this course.</CardDescription>
+                </div>
+                 <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+                    <DialogTrigger asChild>
+                        <Button size="sm"><PlusCircle className="mr-2 h-4 w-4" /> Add Unit</Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Add New Course Unit</DialogTitle>
+                        </DialogHeader>
+                        <AddCourseUnitForm courseId={course.id} onUnitAdded={handleUnitAdded} />
+                    </DialogContent>
+                </Dialog>
+            </CardHeader>
+            <CardContent>
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Unit Title</TableHead>
+                            <TableHead>Class</TableHead>
+                            <TableHead>Time</TableHead>
+                            <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {units.length > 0 ? units.map((unit) => (
+                            <TableRow key={unit.id}>
+                                <TableCell className="font-medium">{unit.title}</TableCell>
+                                <TableCell>{unit.classLocation}</TableCell>
+                                <TableCell>{unit.time}</TableCell>
+                                <TableCell className="text-right">
+                                    <Button variant="ghost" size="icon" onClick={() => handleDelete(unit.id)}>
+                                        <Trash2 className="h-4 w-4 text-destructive" />
+                                    </Button>
+                                </TableCell>
+                            </TableRow>
+                        )) : (
+                            <TableRow>
+                                <TableCell colSpan={4} className="text-center h-24">No course units found.</TableCell>
+                            </TableRow>
+                        )}
+                    </TableBody>
+                </Table>
+            </CardContent>
+        </Card>
+    );
+};
+
 
 export default function TeacherDashboard() {
   const { user } = useAuth();
@@ -163,44 +282,47 @@ export default function TeacherDashboard() {
                 </div>
 
                 {selectedCourse && (
-                <Card className="mt-8">
-                    <CardHeader>
-                    <CardTitle>Attendance for {selectedCourse.name}</CardTitle>
-                    <CardDescription>Overview of student attendance in this course.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                    <Table>
-                        <TableHeader>
-                        <TableRow>
-                            <TableHead>Student Name</TableHead>
-                            <TableHead>Attendance Percentage</TableHead>
-                            <TableHead>Status</TableHead>
-                        </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                        {studentsInCourse.map((student) => {
-                            const { percentage } = getAttendanceForStudentInCourse(student.id, selectedCourse.id);
-                            return (
-                            <TableRow key={student.id}>
-                                <TableCell>{student.name}</TableCell>
-                                <TableCell>
-                                <div className="flex items-center gap-2">
-                                    <Progress value={percentage} className="w-32" />
-                                    <span>{percentage}%</span>
-                                </div>
-                                </TableCell>
-                                <TableCell>
-                                <Badge variant={percentage < AT_RISK_THRESHOLD ? 'destructive' : 'secondary'}>
-                                    {percentage < AT_RISK_THRESHOLD ? 'At Risk' : 'Good'}
-                                </Badge>
-                                </TableCell>
-                            </TableRow>
-                            );
-                        })}
-                        </TableBody>
-                    </Table>
-                    </CardContent>
-                </Card>
+                    <>
+                        <Card className="mt-8">
+                            <CardHeader>
+                            <CardTitle>Attendance for {selectedCourse.name}</CardTitle>
+                            <CardDescription>Overview of student attendance in this course.</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                            <Table>
+                                <TableHeader>
+                                <TableRow>
+                                    <TableHead>Student Name</TableHead>
+                                    <TableHead>Attendance Percentage</TableHead>
+                                    <TableHead>Status</TableHead>
+                                </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                {studentsInCourse.map((student) => {
+                                    const { percentage } = getAttendanceForStudentInCourse(student.id, selectedCourse.id);
+                                    return (
+                                    <TableRow key={student.id}>
+                                        <TableCell>{student.name}</TableCell>
+                                        <TableCell>
+                                        <div className="flex items-center gap-2">
+                                            <Progress value={percentage} className="w-32" />
+                                            <span>{percentage}%</span>
+                                        </div>
+                                        </TableCell>
+                                        <TableCell>
+                                        <Badge variant={percentage < AT_RISK_THRESHOLD ? 'destructive' : 'secondary'}>
+                                            {percentage < AT_RISK_THRESHOLD ? 'At Risk' : 'Good'}
+                                        </Badge>
+                                        </TableCell>
+                                    </TableRow>
+                                    );
+                                })}
+                                </TableBody>
+                            </Table>
+                            </CardContent>
+                        </Card>
+                        <CourseUnitsManager course={selectedCourse} />
+                    </>
                 )}
             </TabsContent>
              <TabsContent value="insights">

@@ -1,4 +1,4 @@
-import type { Department, Student, Teacher, Admin, Course, Enrollment, AttendanceRecord, UserProfile } from './types';
+import type { Department, Student, Teacher, Admin, Course, Enrollment, AttendanceRecord, UserProfile, CourseUnit } from './types';
 
 export const departments: Department[] = [
   { id: 'dep-1', name: 'Computer Science' },
@@ -18,12 +18,12 @@ export const teachers: Teacher[] = [
 ];
 
 export const students: Student[] = [
-  { id: 'student-1', name: 'John Doe', email: 'j.doe@edu.com', role: 'student', departmentId: 'dep-1', semester: 3, avatarUrl: 'https://picsum.photos/seed/avatar6/100/100' },
-  { id: 'student-2', name: 'Jane Smith', email: 'j.smith@edu.com', role: 'student', departmentId: 'dep-1', semester: 3, avatarUrl: 'https://picsum.photos/seed/avatar7/100/100' },
-  { id: 'student-3', name: 'Mike Johnson', email: 'm.johnson@edu.com', role: 'student', departmentId: 'dep-1', semester: 5, avatarUrl: 'https://picsum.photos/seed/avatar8/100/100' },
-  { id: 'student-4', name: 'Emily White', email: 'e.white@edu.com', role: 'student', departmentId: 'dep-2', semester: 2, avatarUrl: 'https://picsum.photos/seed/avatar9/100/100' },
-  { id: 'student-5', name: 'Chris Green', email: 'c.green@edu.com', role: 'student', departmentId: 'dep-3', semester: 7, avatarUrl: 'https://picsum.photos/seed/avatar10/100/100' },
-  { id: 'student-6', name: 'Olivia Brown', email: 'o.brown@edu.com', role: 'student', departmentId: 'dep-2', semester: 2, avatarUrl: 'https://picsum.photos/seed/avatar11/100/100' },
+  { id: 'student-1', name: 'John Doe', email: 'j.doe@edu.com', role: 'student', departmentId: 'dep-1', semester: 3, regNumber: 'S21B01/001', avatarUrl: 'https://picsum.photos/seed/avatar6/100/100' },
+  { id: 'student-2', name: 'Jane Smith', email: 'j.smith@edu.com', role: 'student', departmentId: 'dep-1', semester: 3, regNumber: 'S21B01/002', avatarUrl: 'https://picsum.photos/seed/avatar7/100/100' },
+  { id: 'student-3', name: 'Mike Johnson', email: 'm.johnson@edu.com', role: 'student', departmentId: 'dep-1', semester: 5, regNumber: 'S20B01/050', avatarUrl: 'https://picsum.photos/seed/avatar8/100/100' },
+  { id: 'student-4', name: 'Emily White', email: 'e.white@edu.com', role: 'student', departmentId: 'dep-2', semester: 2, regNumber: 'S22B02/015', avatarUrl: 'https://picsum.photos/seed/avatar9/100/100' },
+  { id: 'student-5', name: 'Chris Green', email: 'c.green@edu.com', role: 'student', departmentId: 'dep-3', semester: 7, regNumber: 'S19B03/007', avatarUrl: 'https://picsum.photos/seed/avatar10/100/100' },
+  { id: 'student-6', name: 'Olivia Brown', email: 'o.brown@edu.com', role: 'student', departmentId: 'dep-2', semester: 2, regNumber: 'S22B02/018', avatarUrl: 'https://picsum.photos/seed/avatar11/100/100' },
 ];
 
 export const allUsers: UserProfile[] = [...admins, ...teachers, ...students];
@@ -34,6 +34,14 @@ export const courses: Course[] = [
   { id: 'course-3', name: 'Computational Theory', departmentId: 'dep-1', teacherId: 'teacher-1' },
   { id: 'course-4', name: 'Marketing Principles', departmentId: 'dep-2', teacherId: 'teacher-3' },
   { id: 'course-5', name: 'Thermodynamics', departmentId: 'dep-3', teacherId: 'teacher-4' },
+];
+
+export let courseUnits: CourseUnit[] = [
+  { id: 'unit-1', courseId: 'course-1', title: 'Introduction to Linked Lists', classLocation: 'Room 101', time: 'Mon 10:00 AM' },
+  { id: 'unit-2', courseId: 'course-1', title: 'Advanced Tree Traversal', classLocation: 'Room 101', time: 'Wed 10:00 AM' },
+  { id: 'unit-3', courseId: 'course-2', title: 'Big O Notation', classLocation: 'Room 202', time: 'Tue 02:00 PM' },
+  { id: 'unit-4', courseId: 'course-4', title: 'SWOT Analysis', classLocation: 'Bus-A', time: 'Mon 09:00 AM' },
+  { id: 'unit-5', courseId: 'course-5', title: 'Laws of Thermodynamics', classLocation: 'Eng-Lab 3', time: 'Fri 11:00 AM' },
 ];
 
 export const enrollments: Enrollment[] = [
@@ -84,4 +92,26 @@ const generateAttendance = (): AttendanceRecord[] => {
   return records;
 };
 
-export const attendanceRecords: AttendanceRecord[] = generateAttendance();
+export let attendanceRecords: AttendanceRecord[] = generateAttendance();
+
+export const saveAttendanceRecords = (newRecords: {studentId: string, courseId: string, status: 'present' | 'absent'}[]) => {
+  const date = new Date().toISOString().split('T')[0];
+  
+  newRecords.forEach(record => {
+    const existingIndex = attendanceRecords.findIndex(ar => ar.studentId === record.studentId && ar.courseId === record.courseId && ar.date === date);
+    if (existingIndex !== -1) {
+      // If a record for today exists, update it.
+      attendanceRecords[existingIndex].status = record.status;
+    } else {
+      // Otherwise, add a new one.
+      const lastId = attendanceRecords.reduce((maxId, r) => Math.max(maxId, parseInt(r.id.split('-')[1])), 0);
+      attendanceRecords.unshift({
+          id: `att-${lastId + 1}`,
+          studentId: record.studentId,
+          courseId: record.courseId,
+          date,
+          status: record.status
+      });
+    }
+  });
+};

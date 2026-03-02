@@ -1,5 +1,5 @@
-import { attendanceRecords, courses, departments, enrollments, students, teachers } from './data';
-import type { AttendanceRecord, Course, Department, Student, Teacher } from './types';
+import { attendanceRecords, courses, departments, enrollments, students, teachers, courseUnits as allCourseUnits, saveAttendanceRecords as saveRecords } from './data';
+import type { AttendanceRecord, Course, CourseUnit, Department, Student, Teacher } from './types';
 
 export const AT_RISK_THRESHOLD = 75;
 
@@ -63,4 +63,34 @@ export const getDepartmentAttendance = (departmentId: string) => {
     const percentage = total > 0 ? Math.round((attended / total) * 100) : 0;
     
     return { attended, total, percentage };
+};
+
+export const getCourseUnitsForCourse = (courseId: string): CourseUnit[] => {
+  return allCourseUnits.filter(cu => cu.courseId === courseId);
+};
+
+export const addCourseUnit = (unit: Omit<CourseUnit, 'id'>) => {
+    const newId = `unit-${allCourseUnits.length + 1 + Math.random()}`;
+    const newUnit = { ...unit, id: newId };
+    allCourseUnits.push(newUnit);
+    return newUnit;
+};
+
+export const deleteCourseUnit = (unitId: string) => {
+    const index = allCourseUnits.findIndex(cu => cu.id === unitId);
+    if (index > -1) {
+        allCourseUnits.splice(index, 1);
+    }
+};
+
+export const addAttendanceRecords = (
+    courseId: string, 
+    attendance: Record<string, boolean>
+) => {
+    const newRecords = Object.entries(attendance).map(([studentId, isPresent]) => ({
+        studentId,
+        courseId,
+        status: isPresent ? 'present' : 'absent' as 'present' | 'absent'
+    }));
+    saveRecords(newRecords);
 };
