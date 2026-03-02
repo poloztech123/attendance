@@ -1,5 +1,5 @@
 import { attendanceRecords, courses, departments, enrollments, students, teachers, courseUnits as allCourseUnits, saveAttendanceRecords as saveRecords } from './data';
-import type { AttendanceRecord, Course, CourseUnit, Department, Student, Teacher } from './types';
+import type { AttendanceRecord, Course, CourseUnit, Department, Student, Teacher, AttendanceStatus } from './types';
 
 export const AT_RISK_THRESHOLD = 75;
 
@@ -13,6 +13,10 @@ export const getTeacherById = (id: string): Teacher | undefined => {
 
 export const getStudentById = (id: string): Student | undefined => {
   return students.find(s => s.id === id);
+};
+
+export const getStudentByRegNumber = (regNumber: string): Student | undefined => {
+  return students.find(s => s.regNumber === regNumber);
 };
 
 export const getCourseById = (id: string): Course | undefined => {
@@ -93,4 +97,8 @@ export const addAttendanceRecords = (
         status: isPresent ? 'present' : 'absent' as 'present' | 'absent'
     }));
     saveRecords(newRecords);
+};
+
+export const addSingleAttendanceRecord = (record: { courseId: string; studentId: string; status: AttendanceStatus; }) => {
+    saveRecords([record]);
 };

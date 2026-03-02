@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { getCoursesForTeacher, getStudentsForCourse, getAttendanceForStudentInCourse, AT_RISK_THRESHOLD, getTeacherById, getCourseUnitsForCourse, addCourseUnit, deleteCourseUnit } from '@/lib/helpers';
 import type { Course, CourseUnit } from '@/lib/types';
 import Link from 'next/link';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { getTeacherAttendanceInsights } from '@/ai/flows/teacher-attendance-insights-flow';
 import type { TeacherAttendanceInsightsOutput } from '@/ai/flows/teacher-attendance-insights-flow';
 import { useToast } from '@/hooks/use-toast';
@@ -20,6 +20,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PlusCircle, Trash2 } from 'lucide-react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 
 const InsightsTab = ({ teacherId }: { teacherId: string }) => {
@@ -245,6 +246,27 @@ export default function TeacherDashboard() {
   const { user } = useAuth();
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
 
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  const initialTab = searchParams.get('tab') || 'dashboard';
+  const [activeTab, setActiveTab] = useState(initialTab);
+
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    if (tab) {
+      setActiveTab(tab);
+    }
+  }, [searchParams]);
+  
+  const handleTabChange = (value: string) => {
+    setActiveTab(value);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('tab', value);
+    router.replace(`${pathname}?${params.toString()}`);
+  }
+
   if (!user || user.role !== 'teacher') {
     return <p>You are not authorized to view this page.</p>;
   }
@@ -259,7 +281,7 @@ export default function TeacherDashboard() {
         description={`Welcome back, ${user.name}`}
       />
       <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-10">
-        <Tabs defaultValue="dashboard">
+        <Tabs value={activeTab} onValueChange={handleTabChange}>
             <TabsList>
                 <TabsTrigger value="dashboard">My Courses</TabsTrigger>
                 <TabsTrigger value="insights">AI Insights</TabsTrigger>
@@ -267,16 +289,18 @@ export default function TeacherDashboard() {
             <TabsContent value="dashboard">
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {courses.map((course) => (
-                    <Card key={course.id} className="cursor-pointer hover:border-primary" onClick={() => setSelectedCourse(course)}>
-                    <CardHeader>
-                        <CardTitle>{course.name}</CardTitle>
-                        <CardDescription>{getStudentsForCourse(course.id).length} students enrolled</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <Link href={`/teacher/session/${course.id}`}>
-                        <Button className="w-full">Start Attendance Session</Button>
-                        </Link>
-                    </CardContent>
+                    <Card key={course.id} className="cursor-pointer hover:border-primary flex flex-col">
+                      <div onClick={() => setSelectedCourse(course)} className="flex-grow">
+                        <CardHeader>
+                            <CardTitle>{course.name}</CardTitle>
+                            <CardDescription>{getStudentsForCourse(course.id).length} students enrolled</CardDescription>
+                        </CardHeader>
+                      </div>
+                      <CardContent>
+                          <Link href={`/teacher/session/${course.id}`}>
+                          <Button className="w-full">Take Attendance</Button>
+                          </Link>
+                      </CardContent>
                     </Card>
                 ))}
                 </div>

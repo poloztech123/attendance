@@ -15,34 +15,39 @@ import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
   Users,
-  Book,
-  ClipboardList,
-  GraduationCap,
   Shield,
+  GraduationCap,
   Lightbulb,
-  CalendarCheck,
 } from 'lucide-react';
 import Link from 'next/link';
 
 export function AppSidebar() {
   const { user } = useAuth();
   const pathname = usePathname();
+  const searchParams = usePathname();
+
+  const getIsActive = (href: string) => {
+    const [basePath, params] = href.split('?');
+    if (pathname !== basePath) return false;
+    if (!params) return true;
+    const urlParams = new URLSearchParams(params);
+    const tab = urlParams.get('tab');
+    const currentTab = new URLSearchParams(searchParams).get('tab');
+    return tab === (currentTab || 'students');
+  };
 
   const adminNav = [
-    { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
-    { href: '/admin/management', label: 'Management', icon: Users },
-    { href: '/admin/insights', label: 'AI Insights', icon: Lightbulb },
+    { href: '/admin?tab=students', label: 'Dashboard', icon: LayoutDashboard },
+    { href: '/admin?tab=insights', label: 'AI Insights', icon: Lightbulb },
   ];
 
   const teacherNav = [
-    { href: '/teacher', label: 'Dashboard', icon: LayoutDashboard },
-    { href: '/teacher/courses', label: 'My Courses', icon: Book },
-    { href: '/teacher/insights', label: 'AI Insights', icon: Lightbulb },
+    { href: '/teacher?tab=dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { href: '/teacher?tab=insights', label: 'AI Insights', icon: Lightbulb },
   ];
 
   const studentNav = [
     { href: '/student', label: 'Dashboard', icon: LayoutDashboard },
-    { href: '/student/attendance', label: 'My Attendance', icon: CalendarCheck },
   ];
 
   let navItems = studentNav;
@@ -58,7 +63,7 @@ export function AppSidebar() {
         <SidebarMenu>
           {navItems.map((item) => (
             <SidebarMenuItem key={item.href}>
-              <SidebarMenuButton asChild isActive={pathname === item.href} tooltip={item.label}>
+              <SidebarMenuButton asChild isActive={getIsActive(item.href)} tooltip={item.label}>
                 <Link href={item.href}>
                   <item.icon />
                   <span>{item.label}</span>

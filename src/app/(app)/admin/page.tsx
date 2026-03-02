@@ -9,12 +9,13 @@ import { departments, students, teachers, courses, attendanceRecords } from '@/l
 import { getDepartmentById, getTeacherById, getStudentById, getCourseById } from '@/lib/helpers';
 import { GraduationCap, Users, Book, Building } from 'lucide-react';
 import { adminDepartmentAttendanceSummary } from '@/ai/flows/admin-department-attendance-summary-flow';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import type { AdminDepartmentAttendanceSummaryOutput } from '@/ai/flows/admin-department-attendance-summary-flow';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { getAttendanceForCourse, getStudentsForCourse, AT_RISK_THRESHOLD, getDepartmentAttendance } from '@/lib/helpers';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 const StatsCard = ({ title, value, icon: Icon }: { title: string, value: string | number, icon: React.ElementType }) => (
   <Card>
@@ -204,6 +205,27 @@ const AttendanceLogTab = () => {
 }
 
 export default function AdminDashboard() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  const initialTab = searchParams.get('tab') || 'students';
+  const [activeTab, setActiveTab] = useState(initialTab);
+
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    if (tab) {
+      setActiveTab(tab);
+    }
+  }, [searchParams]);
+
+  const handleTabChange = (value: string) => {
+    setActiveTab(value);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('tab', value);
+    router.replace(`${pathname}?${params.toString()}`);
+  }
+
   return (
     <>
       <DashboardHeader
@@ -217,7 +239,7 @@ export default function AdminDashboard() {
           <StatsCard title="Total Departments" value={departments.length} icon={Building} />
           <StatsCard title="Total Courses" value={courses.length} icon={Book} />
         </div>
-        <Tabs defaultValue="students">
+        <Tabs value={activeTab} onValueChange={handleTabChange}>
           <TabsList>
             <TabsTrigger value="students">Students</TabsTrigger>
             <TabsTrigger value="teachers">Teachers</TabsTrigger>
