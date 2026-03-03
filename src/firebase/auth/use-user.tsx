@@ -4,9 +4,6 @@ import {
   onAuthStateChanged,
   getAuth as getFirebaseAuth,
   User,
-  GoogleAuthProvider,
-  signInWithPopup,
-  signOut as signOutFirebase
 } from 'firebase/auth';
 import { initializeFirebase } from '../index';
 
@@ -29,13 +26,4 @@ export const useUser = () => {
   }, [auth]);
 
   return { user, loading };
-};
-
-export const signInWithGoogle = (auth: import('firebase/auth').Auth) => {
-  const provider = new GoogleAuthProvider();
-  return signInWithPopup(auth, provider);
-};
-
-export const signOut = (auth: import('firebase/auth').Auth) => {
-  return signOutFirebase(auth);
 };
