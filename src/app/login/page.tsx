@@ -47,6 +47,8 @@ export default function LoginPage() {
   const getIdentifierPlaceholder = () => {
     switch(selectedRole) {
       case 'student': return 'e.g., STU001';
+      case 'teacher': return 'e.g., a.turing@edu.com';
+      case 'admin': return 'e.g., e.reed@edu.com';
       default: return 'e.g., name@edu.com';
     }
   }
