@@ -19,6 +19,7 @@ const TeacherAttendanceInsightsInputSchema = z.object({
       department: z.string().describe('The department the student belongs to.'),
       totalClassesHeld: z.number().int().positive().describe('The total number of classes held for this student in a course.'),
       classesAttended: z.number().int().min(0).describe('The number of classes the student has attended.'),
+      attendancePercentage: z.number().min(0).max(100).describe('The calculated attendance percentage for the student.'),
     })
   ).describe('An array of students with their attendance data.'),
 });
@@ -59,7 +60,7 @@ Student Attendance Data:
   Department: {{{department}}}
   Total Classes Held: {{{totalClassesHeld}}}
   Classes Attended: {{{classesAttended}}}
-  Attendance Percentage: {{#if totalClassesHeld}}{{Math.round((classesAttended / totalClassesHeld) * 100)}}{{else}}0{{/if}}%
+  Attendance Percentage: {{attendancePercentage}}%
 {{/each}}
 
 Based on this data, provide:

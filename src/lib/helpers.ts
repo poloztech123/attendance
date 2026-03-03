@@ -1,4 +1,4 @@
-import { attendanceRecords, courses, departments, enrollments, students, teachers, courseUnits as allCourseUnits, saveAttendanceRecords as saveRecords } from './data';
+import { attendanceRecords, courses, departments, enrollments, students, teachers, courseUnits as allCourseUnits, saveAttendanceRecords as saveRecords, addEnrollment as addEnrollmentToData } from './data';
 import type { AttendanceRecord, Course, CourseUnit, Department, Student, Teacher, AttendanceStatus } from './types';
 
 export const AT_RISK_THRESHOLD = 75;
@@ -23,6 +23,11 @@ export const getStudentByRegNumber = (regNumber: string): Student | undefined =>
   return students.find(s => s.regNumber === regNumber);
 };
 
+export const getStudentByStudentNumber = (studentNumber: string): Student | undefined => {
+  return students.find(s => s.studentNumber === studentNumber);
+};
+
+
 export const getCourseById = (id: string): Course | undefined => {
   return courses.find(c => c.id === id);
 };
@@ -35,6 +40,13 @@ export const getCoursesForStudent = (studentId: string): Course[] => {
   const studentEnrollments = enrollments.filter(e => e.studentId === studentId);
   return courses.filter(c => studentEnrollments.some(e => e.courseId === c.id));
 };
+
+export const getUnenrolledCoursesForStudent = (studentId: string): Course[] => {
+  const studentEnrollments = enrollments.filter(e => e.studentId === studentId);
+  const enrolledCourseIds = new Set(studentEnrollments.map(e => e.courseId));
+  return courses.filter(c => !enrolledCourseIds.has(c.id));
+};
+
 
 export const getStudentsForCourse = (courseId: string): Student[] => {
   const courseEnrollments = enrollments.filter(e => e.courseId === courseId);
@@ -114,4 +126,8 @@ export const addCourse = (courseData: { name: string, departmentId: string, teac
     };
     courses.push(newCourse);
     return newCourse;
+};
+
+export const enrollStudentInCourse = (studentId: string, courseId: string) => {
+    addEnrollmentToData(studentId, courseId);
 };

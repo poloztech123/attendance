@@ -47,6 +47,7 @@ const InsightsTab = ({ teacherId }: { teacherId: string }) => {
                     department: student.departmentId,
                     totalClassesHeld: attendance.total,
                     classesAttended: attendance.attended,
+                    attendancePercentage: attendance.percentage,
                 }
             });
 

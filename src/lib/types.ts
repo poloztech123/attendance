@@ -18,6 +18,8 @@ export type Student = UserProfile & {
   departmentId: string;
   semester: number;
   regNumber: string;
+  studentNumber: string;
+  password?: string;
 };
 
 export type Teacher = UserProfile & {
@@ -37,7 +39,7 @@ export type Course = {
 };
 
 export type CourseUnit = {
-  id: string;
+  id:string;
   courseId: string;
   title: string;
   classLocation: string;
